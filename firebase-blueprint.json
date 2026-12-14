@@ -1,0 +1,306 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin user entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Admin user UID" },
+        "email": { "type": "string", "description": "Admin email address" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to owner or admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["listener", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserFavorite": {
+      "title": "UserFavorite",
+      "description": "User favorite reciter, surah, or story entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "favType": { "type": "string", "enum": ["reciter", "surah", "story"] },
+        "targetId": { "type": "string" },
+        "reciterId": { "type": "string" },
+        "surahNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "favType", "targetId", "title", "createdAt"]
+    },
+    "SeenBroadcast": {
+      "title": "SeenBroadcast",
+      "description": "Per-user tracking record ensuring one-time broadcast notifications never repeat.",
+      "type": "object",
+      "properties": {
+        "broadcastId": { "type": "string" },
+        "seenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["broadcastId", "seenAt"]
+    },
+    "UserInsights": {
+      "title": "UserInsights",
+      "description": "Per-user isolated listening time and streak summary stored strictly under users/{userId}/insights.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dailySecondsJson": { "type": "string" },
+        "bestStreakDays": { "type": "integer" },
+        "dailyGoalMinutes": { "type": "integer", "description": "User daily listening goal in minutes (5-240, default 15)" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dailySecondsJson", "bestStreakDays", "updatedAt"]
+    },
+    "Reciter": {
+      "title": "Reciter",
+      "description": "Quran reciter configuration with MP3Quran.net server URL and available Surah list.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "arabicName": { "type": "string" },
+        "country": { "type": "string" },
+        "bio": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "serverBaseUrl": { "type": "string" },
+        "availableSurahs": { "type": "array" },
+        "orderIndex": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "reciterStatus": { "type": "string", "enum": ["STANDARD", "NEW", "UPCOMING"] },
+        "upcomingNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "arabicName", "country", "bio", "serverBaseUrl", "availableSurahs", "orderIndex", "published", "createdAt", "updatedAt"]
+    },
+    "ManualSurah": {
+      "title": "ManualSurah",
+      "description": "Admin-uploaded manual Surah audio entry associated with a reciter.",
+      "type": "object",
+      "properties": {
+        "reciterId": { "type": "string" },
+        "surahNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "published": { "type": "boolean" },
+        "uploadedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reciterId", "surahNumber", "title", "audioUrl", "published", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "StoryEpisode": {
+      "title": "StoryEpisode",
+      "description": "Prophet stories, Islamic talks, and audio/video podcast episodes.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "speaker": { "type": "string" },
+        "category": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
+        "mediaUrl": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "speaker", "category", "mediaType", "mediaUrl", "description", "published", "createdAt", "updatedAt"]
+    },
+    "BackgroundVideo": {
+      "title": "BackgroundVideo",
+      "description": "Muted looping background video or visual preset for Now Playing.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "presetKey": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "videoUrl", "published", "createdAt", "updatedAt"]
+    },
+    "Broadcast": {
+      "title": "Broadcast",
+      "description": "One-time admin announcement broadcast.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "published", "createdAt", "updatedAt"]
+    },
+    "AdminUploadLog": {
+      "title": "AdminUploadLog",
+      "description": "Admin-only audit log for manual Surah audio and media uploads.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "targetName": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "targetName", "adminUid", "createdAt"]
+    },
+    "CustomAmbientSound": {
+      "title": "CustomAmbientSound",
+      "description": "Admin-uploaded custom ambient background sound effect (.mp3, .wav, .ogg).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "fileExtension": { "type": "string" },
+        "iconName": { "type": "string" },
+        "published": { "type": "boolean" },
+        "uploadedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "audioUrl", "published", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "AppCustomizationSettings": {
+      "title": "AppCustomizationSettings",
+      "description": "Global Admin customization settings for contact info, default theme/language, and feature visibility.",
+      "type": "object",
+      "properties": {
+        "contactEmail": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "telegram": { "type": "string" },
+        "websiteUrl": { "type": "string" },
+        "socialLink": { "type": "string" },
+        "aboutText": { "type": "string" },
+        "defaultThemeId": { "type": "string" },
+        "defaultLanguageCode": { "type": "string" },
+        "customAppTitle": { "type": "string" },
+        "customAppSubtitle": { "type": "string" },
+        "autoPlayBackgroundVideo": { "type": "boolean" },
+        "showStoriesSection": { "type": "boolean" },
+        "showAmbientMixerOnHome": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "contactEmail", "whatsapp", "telegram", "websiteUrl", "socialLink",
+        "aboutText", "defaultThemeId", "defaultLanguageCode",
+        "customAppTitle", "customAppSubtitle",
+        "autoPlayBackgroundVideo", "showStoriesSection", "showAmbientMixerOnHome",
+        "updatedAt"
+      ]
+    },
+    "StorySeries": {
+      "title": "StorySeries",
+      "description": "Multi-episode Story or Podcast show container.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "seriesType": { "type": "string", "enum": ["Story", "Podcast"] },
+        "narrator": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "defaultBackgroundUrl": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "seriesType", "narrator", "description", "published", "createdAt", "updatedAt"]
+    },
+    "SeriesEpisode": {
+      "title": "SeriesEpisode",
+      "description": "Individual audio episode belonging to a StorySeries.",
+      "type": "object",
+      "properties": {
+        "seriesId": { "type": "string" },
+        "episodeNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "audioUrl": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seriesId", "episodeNumber", "title", "audioUrl", "orderIndex", "published", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role documents"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles scoped to owner or admin"
+    },
+    "/users/{userId}/favorites/{favId}": {
+      "schema": { "$ref": "#/entities/UserFavorite" },
+      "description": "User favorite reciters and surahs"
+    },
+    "/users/{userId}/seen_broadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/SeenBroadcast" },
+      "description": "User seen broadcast tracking"
+    },
+    "/users/{userId}/insights/{docId}": {
+      "schema": { "$ref": "#/entities/UserInsights" },
+      "description": "Per-user listening minutes and streak insights"
+    },
+    "/reciters/{reciterId}": {
+      "schema": { "$ref": "#/entities/Reciter" },
+      "description": "Reciter catalog managed by Admin"
+    },
+    "/manual_surahs/{manualId}": {
+      "schema": { "$ref": "#/entities/ManualSurah" },
+      "description": "Manual Surah uploads associated with reciters"
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/StoryEpisode" },
+      "description": "Legacy single-episode stories and talks"
+    },
+    "/story_series/{seriesId}": {
+      "schema": { "$ref": "#/entities/StorySeries" },
+      "description": "Multi-episode Story and Podcast series managed by Admin"
+    },
+    "/series_episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/SeriesEpisode" },
+      "description": "Individual episodes linked to a StorySeries"
+    },
+    "/background_videos/{videoId}": {
+      "schema": { "$ref": "#/entities/BackgroundVideo" },
+      "description": "Now Playing background videos"
+    },
+    "/broadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/Broadcast" },
+      "description": "One-time broadcast announcements"
+    },
+    "/admin_upload_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminUploadLog" },
+      "description": "Admin-only upload logs"
+    },
+    "/ambient_sounds/{soundId}": {
+      "schema": { "$ref": "#/entities/CustomAmbientSound" },
+      "description": "Admin-published custom ambient sound effects"
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppCustomizationSettings" },
+      "description": "Admin-customized global app configuration and contact details"
+    }
+  }
+}

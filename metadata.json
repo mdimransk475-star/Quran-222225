@@ -1,0 +1,6 @@
+{
+  "name": "Sakinah",
+  "description": "Quran, Ambient Focus & Reflections — Quran recitation streaming, ambient focus soundscape mixer, and Islamic talks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,478 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token && 'email_verified' in request.auth.token && request.auth.token.email == 'jeetmusic225@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Helpers ---
+
+    function isValidAdminRecord(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+             data.role in ['listener', 'admin'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserFavorite(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.favType in ['reciter', 'surah', 'story'] &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             (!('reciterId' in data) || (data.reciterId is string && data.reciterId.size() <= 128)) &&
+             (!('surahNumber' in data) || (data.surahNumber is int && data.surahNumber >= 0 && data.surahNumber <= 114)) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 200)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSeenBroadcast(data) {
+      return data.broadcastId is string && data.broadcastId.size() >= 1 && data.broadcastId.size() <= 128 &&
+             isValidTimestamp(data.seenAt);
+    }
+
+    function isValidUserInsights(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.dailySecondsJson is string && data.dailySecondsJson.size() <= 20000 &&
+             data.bestStreakDays is int && data.bestStreakDays >= 0 && data.bestStreakDays <= 3650 &&
+             (!('dailyGoalMinutes' in data) || (data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 240)) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReciter(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.arabicName is string && data.arabicName.size() >= 1 && data.arabicName.size() <= 120 &&
+             data.country is string && data.country.size() >= 1 && data.country.size() <= 80 &&
+             data.bio is string && data.bio.size() <= 1000 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 2000)) &&
+             data.serverBaseUrl is string && data.serverBaseUrl.size() <= 500 &&
+             data.availableSurahs is list && data.availableSurahs.size() <= 114 &&
+             (data.availableSurahs.size() == 0 || data.availableSurahs[0] is int) &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 10000 &&
+             data.published is bool &&
+             (!('reciterStatus' in data) || data.reciterStatus in ['STANDARD', 'NEW', 'UPCOMING']) &&
+             (!('upcomingNote' in data) || (data.upcomingNote is string && data.upcomingNote.size() <= 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidManualSurah(data) {
+      return data.reciterId is string && data.reciterId.size() >= 1 && data.reciterId.size() <= 128 &&
+             data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.audioUrl is string && data.audioUrl.size() >= 1 && data.audioUrl.size() <= 2000 &&
+             (!('durationLabel' in data) || (data.durationLabel is string && data.durationLabel.size() <= 40)) &&
+             data.published is bool &&
+             data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStoryEpisode(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.speaker is string && data.speaker.size() >= 1 && data.speaker.size() <= 100 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.mediaType in ['AUDIO', 'VIDEO'] &&
+             data.mediaUrl is string && data.mediaUrl.size() >= 1 && data.mediaUrl.size() <= 2000 &&
+             (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 2000)) &&
+             data.description is string && data.description.size() <= 2000 &&
+             (!('durationLabel' in data) || (data.durationLabel is string && data.durationLabel.size() <= 40)) &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBackgroundVideo(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.videoUrl is string && data.videoUrl.size() <= 2000 &&
+             (!('presetKey' in data) || (data.presetKey is string && data.presetKey.size() <= 60)) &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBroadcast(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 600 &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminUploadLog(data) {
+      return data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 160 &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAmbientSound(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 160)) &&
+             data.audioUrl is string && data.audioUrl.size() >= 1 && data.audioUrl.size() <= 2000 &&
+             (!('fileExtension' in data) || (data.fileExtension is string && data.fileExtension.size() <= 20)) &&
+             (!('iconName' in data) || (data.iconName is string && data.iconName.size() <= 60)) &&
+             data.published is bool &&
+             data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppConfig(data) {
+      return data.contactEmail is string && data.contactEmail.size() <= 200 &&
+             data.whatsapp is string && data.whatsapp.size() <= 120 &&
+             data.telegram is string && data.telegram.size() <= 120 &&
+             data.websiteUrl is string && data.websiteUrl.size() <= 500 &&
+             data.socialLink is string && data.socialLink.size() <= 500 &&
+             data.aboutText is string && data.aboutText.size() <= 1000 &&
+             data.defaultThemeId is string && data.defaultThemeId.size() >= 1 && data.defaultThemeId.size() <= 40 &&
+             data.defaultLanguageCode is string && data.defaultLanguageCode.size() >= 1 && data.defaultLanguageCode.size() <= 16 &&
+             data.customAppTitle is string && data.customAppTitle.size() >= 1 && data.customAppTitle.size() <= 60 &&
+             data.customAppSubtitle is string && data.customAppSubtitle.size() <= 120 &&
+             data.autoPlayBackgroundVideo is bool &&
+             data.showStoriesSection is bool &&
+             data.showAmbientMixerOnHome is bool &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStorySeries(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.seriesType in ['Story', 'Podcast'] &&
+             data.narrator is string && data.narrator.size() >= 1 && data.narrator.size() <= 120 &&
+             (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 2000)) &&
+             data.description is string && data.description.size() <= 3000 &&
+             (!('defaultBackgroundUrl' in data) || (data.defaultBackgroundUrl is string && data.defaultBackgroundUrl.size() <= 2000)) &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSeriesEpisode(data) {
+      return data.seriesId is string && data.seriesId.size() >= 1 && data.seriesId.size() <= 128 &&
+             data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 9999 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             (!('coverUrl' in data) || (data.coverUrl is string && data.coverUrl.size() <= 2000)) &&
+             data.audioUrl is string && data.audioUrl.size() >= 1 && data.audioUrl.size() <= 2000 &&
+             (!('durationLabel' in data) || (data.durationLabel is string && data.durationLabel.size() <= 40)) &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 100000 &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() &&
+                       incoming().keys().hasAll(['uid', 'email', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'createdAt']) &&
+                       isValidAdminRecord(incoming());
+      allow update, delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      // Prevent self-assigned admin role unless already verified as admin
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       (incoming().role == 'listener' || isAdmin()) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /favorites/{favId} {
+        allow get: if isValidId(userId) && isValidId(favId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(favId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'favType', 'targetId', 'title', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'favType', 'targetId', 'reciterId', 'surahNumber', 'title', 'subtitle', 'createdAt']) &&
+                         isValidUserFavorite(incoming());
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(favId) && isOwner(userId);
+      }
+
+      match /seen_broadcasts/{broadcastId} {
+        allow get: if isValidId(userId) && isValidId(broadcastId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(broadcastId) &&
+                         isOwner(userId) &&
+                         incoming().broadcastId == broadcastId &&
+                         incoming().keys().hasAll(['broadcastId', 'seenAt']) &&
+                         incoming().keys().hasOnly(['broadcastId', 'seenAt']) &&
+                         isValidSeenBroadcast(incoming());
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(broadcastId) && isOwner(userId);
+      }
+
+      match /insights/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create, update: if isValidId(userId) && isValidId(docId) &&
+                                 isOwner(userId) &&
+                                 incoming().userId == request.auth.uid &&
+                                 incoming().keys().hasAll(['userId', 'dailySecondsJson', 'bestStreakDays', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['userId', 'dailySecondsJson', 'bestStreakDays', 'dailyGoalMinutes', 'updatedAt']) &&
+                                 isValidUserInsights(incoming());
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+    }
+
+    match /reciters/{reciterId} {
+      allow get: if isValidId(reciterId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isValidId(reciterId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['name', 'arabicName', 'country', 'bio', 'serverBaseUrl', 'availableSurahs', 'orderIndex', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'arabicName', 'country', 'bio', 'photoUrl', 'serverBaseUrl', 'availableSurahs', 'orderIndex', 'published', 'reciterStatus', 'upcomingNote', 'createdAt', 'updatedAt']) &&
+                       isValidReciter(incoming());
+
+      allow update: if isValidId(reciterId) &&
+                       isAdmin() &&
+                       isValidReciter(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'arabicName', 'country', 'bio', 'photoUrl', 'serverBaseUrl', 'availableSurahs', 'orderIndex', 'published', 'reciterStatus', 'upcomingNote', 'updatedAt']);
+
+      allow delete: if isValidId(reciterId) && isAdmin();
+    }
+
+    match /manual_surahs/{manualId} {
+      allow get: if isValidId(manualId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isValidId(manualId) &&
+                       isAdmin() &&
+                       incoming().uploadedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['reciterId', 'surahNumber', 'title', 'audioUrl', 'published', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['reciterId', 'surahNumber', 'title', 'audioUrl', 'durationLabel', 'published', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       isValidManualSurah(incoming());
+
+      allow update: if isValidId(manualId) &&
+                       isAdmin() &&
+                       isValidManualSurah(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().uploadedBy == existing().uploadedBy &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['reciterId', 'surahNumber', 'title', 'audioUrl', 'durationLabel', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(manualId) && isAdmin();
+    }
+
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isValidId(storyId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['title', 'speaker', 'category', 'mediaType', 'mediaUrl', 'description', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'speaker', 'category', 'mediaType', 'mediaUrl', 'coverUrl', 'description', 'durationLabel', 'published', 'createdAt', 'updatedAt']) &&
+                       isValidStoryEpisode(incoming());
+
+      allow update: if isValidId(storyId) &&
+                       isAdmin() &&
+                       isValidStoryEpisode(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'speaker', 'category', 'mediaType', 'mediaUrl', 'coverUrl', 'description', 'durationLabel', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(storyId) && isAdmin();
+    }
+
+    match /background_videos/{videoId} {
+      allow get: if isValidId(videoId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isValidId(videoId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['title', 'videoUrl', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'videoUrl', 'presetKey', 'published', 'createdAt', 'updatedAt']) &&
+                       isValidBackgroundVideo(incoming());
+
+      allow update: if isValidId(videoId) &&
+                       isAdmin() &&
+                       isValidBackgroundVideo(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'videoUrl', 'presetKey', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+
+    match /broadcasts/{broadcastId} {
+      allow get: if isValidId(broadcastId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isValidId(broadcastId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['title', 'message', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'published', 'createdAt', 'updatedAt']) &&
+                       isValidBroadcast(incoming());
+
+      allow update: if isValidId(broadcastId) &&
+                       isAdmin() &&
+                       isValidBroadcast(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(broadcastId) && isAdmin();
+    }
+
+    match /admin_upload_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) &&
+                       isAdmin() &&
+                       incoming().adminUid == request.auth.uid &&
+                       incoming().keys().hasAll(['action', 'targetName', 'adminUid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['action', 'targetName', 'adminUid', 'createdAt']) &&
+                       isValidAdminUploadLog(incoming());
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /ambient_sounds/{soundId} {
+      allow get: if isValidId(soundId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isValidId(soundId) &&
+                       isAdmin() &&
+                       incoming().uploadedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'audioUrl', 'published', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'subtitle', 'audioUrl', 'fileExtension', 'iconName', 'published', 'uploadedBy', 'createdAt', 'updatedAt']) &&
+                       isValidAmbientSound(incoming());
+
+      allow update: if isValidId(soundId) &&
+                       isAdmin() &&
+                       isValidAmbientSound(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().uploadedBy == existing().uploadedBy &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'audioUrl', 'fileExtension', 'iconName', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(soundId) && isAdmin();
+    }
+
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow list: if isSignedIn();
+
+      allow create, update: if isValidId(configId) &&
+                               isAdmin() &&
+                               incoming().keys().hasAll([
+                                 'contactEmail', 'whatsapp', 'telegram', 'websiteUrl', 'socialLink',
+                                 'aboutText', 'defaultThemeId', 'defaultLanguageCode',
+                                 'customAppTitle', 'customAppSubtitle',
+                                 'autoPlayBackgroundVideo', 'showStoriesSection', 'showAmbientMixerOnHome',
+                                 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'contactEmail', 'whatsapp', 'telegram', 'websiteUrl', 'socialLink',
+                                 'aboutText', 'defaultThemeId', 'defaultLanguageCode',
+                                 'customAppTitle', 'customAppSubtitle',
+                                 'autoPlayBackgroundVideo', 'showStoriesSection', 'showAmbientMixerOnHome',
+                                 'updatedAt'
+                               ]) &&
+                               isValidAppConfig(incoming());
+
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /story_series/{seriesId} {
+      allow get: if isValidId(seriesId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isValidId(seriesId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['title', 'seriesType', 'narrator', 'description', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'seriesType', 'narrator', 'coverUrl', 'description', 'defaultBackgroundUrl', 'published', 'createdAt', 'updatedAt']) &&
+                       isValidStorySeries(incoming());
+
+      allow update: if isValidId(seriesId) &&
+                       isAdmin() &&
+                       isValidStorySeries(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'seriesType', 'narrator', 'coverUrl', 'description', 'defaultBackgroundUrl', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(seriesId) && isAdmin();
+    }
+
+    match /series_episodes/{episodeId} {
+      allow get: if isValidId(episodeId) && isSignedIn() && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+
+      allow create: if isValidId(episodeId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll(['seriesId', 'episodeNumber', 'title', 'audioUrl', 'orderIndex', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['seriesId', 'episodeNumber', 'title', 'coverUrl', 'audioUrl', 'durationLabel', 'orderIndex', 'published', 'createdAt', 'updatedAt']) &&
+                       isValidSeriesEpisode(incoming());
+
+      allow update: if isValidId(episodeId) &&
+                       isAdmin() &&
+                       isValidSeriesEpisode(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().seriesId == existing().seriesId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['episodeNumber', 'title', 'coverUrl', 'audioUrl', 'durationLabel', 'orderIndex', 'published', 'updatedAt']);
+
+      allow delete: if isValidId(episodeId) && isAdmin();
+    }
+  }
+}

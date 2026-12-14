@@ -1,0 +1,134 @@
+{
+  "appName": "Sakinah",
+  "subtitle": "Quran, Ambient Focus & Reflections",
+  "version": "1.1.0",
+  "androidApplicationId": "com.aistudio.sakinah.qrxmzk",
+  "adminEmail": "jeetmusic225@gmail.com",
+  "reciters": [
+    {
+      "id": "reciter_alafasy",
+      "name": "Mishary Rashid Alafasy",
+      "arabicName": "مشاري راشد العفاسي",
+      "country": "Kuwait",
+      "serverBaseUrl": "https://server8.mp3quran.net/afs/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_yasser",
+      "name": "Yasser Al-Dosari",
+      "arabicName": "ياسر الدوسري",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://server11.mp3quran.net/yasser/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_maher",
+      "name": "Maher Al-Muaiqly",
+      "arabicName": "ماهر المعيقلي",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://server12.mp3quran.net/maher/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_qatami",
+      "name": "Nasser Al-Qatami",
+      "arabicName": "ناصر القطامي",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://server6.mp3quran.net/qtm/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_ghamdi",
+      "name": "Saad Al-Ghamdi",
+      "arabicName": "سعد الغامدي",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://server7.mp3quran.net/s_gmd/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_abkar",
+      "name": "Idris Abkar",
+      "arabicName": "إدريس أبكر",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://server6.mp3quran.net/abkr/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_kurdi",
+      "name": "Raad Mohammad Al-Kurdi",
+      "arabicName": "رعد محمد الكردي",
+      "country": "Iraq",
+      "serverBaseUrl": "https://server6.mp3quran.net/kurdi/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_sudais",
+      "name": "Abdul Rahman Al-Sudais",
+      "arabicName": "عبد الرحمن السديس",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://server11.mp3quran.net/sds/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_shuraim",
+      "name": "Saud Al-Shuraim",
+      "arabicName": "سعود الشريم",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://server7.mp3quran.net/shur/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_ajmi",
+      "name": "Ahmed Al-Ajmi",
+      "arabicName": "أحمد العجمي",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://server10.mp3quran.net/ajm/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_abbad",
+      "name": "Fares Abbad",
+      "arabicName": "فارس عباد",
+      "country": "Yemen",
+      "serverBaseUrl": "https://server8.mp3quran.net/frs_a/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_basit",
+      "name": "Abdul Basit Abdul Samad",
+      "arabicName": "عبد الباسط عبد الصمد",
+      "country": "Egypt",
+      "serverBaseUrl": "https://server7.mp3quran.net/basit/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_balushi",
+      "name": "Hazza Al-Balushi",
+      "arabicName": "هزاع البلوشي",
+      "country": "Oman",
+      "serverBaseUrl": "https://server11.mp3quran.net/hazza/",
+      "surahCount": 114
+    },
+    {
+      "id": "reciter_salimi",
+      "name": "Mansour Al-Salimi",
+      "arabicName": "منصور السالمي",
+      "country": "Saudi Arabia",
+      "serverBaseUrl": "https://cdn.mp3quran.net/audio/mansour-salimi/r1/",
+      "surahCount": 114
+    }
+  ],
+  "ambientChannels": [
+    "Gentle Rain",
+    "Ocean Waves",
+    "Soft Night Wind",
+    "Flowing Stream"
+  ],
+  "sourceStructure": {
+    "compiledApk": ".build-outputs/app-debug.apk",
+    "kotlinSourceRoot": "app/src/main/java/com/example/",
+    "resourcesRoot": "app/src/main/res/",
+    "firestoreRules": "firestore.rules",
+    "firestoreBlueprint": "firebase-blueprint.json"
+  }
+}
